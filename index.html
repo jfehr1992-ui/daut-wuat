@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#6d4c41">
+<link rel="manifest" href="manifest.json">
+<title>Daut Wuat</title>
+<style>
+:root{--bg:#fffaf3;--fg:#29231f;--card:#fff;--accent:#6d4c41;--muted:#756b64}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif}
+header{position:sticky;top:0;background:var(--accent);color:white;padding:18px 16px;z-index:2}
+h1{margin:0;font-size:24px}.sub{opacity:.85;font-size:13px}
+main{padding:16px;max-width:720px;margin:auto}.card{background:var(--card);border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 2px 10px #00000012}
+button,select,input{font:inherit}button{border:0;border-radius:12px;padding:11px 14px;background:var(--accent);color:white}
+select,input{width:100%;padding:12px;border:1px solid #ddd;border-radius:12px;background:white;color:var(--fg)}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.verse{padding:13px 0;border-bottom:1px solid #eee;font-size:20px;line-height:1.55}.num{font-size:13px;color:var(--accent);font-weight:700;margin-right:7px}.fav{float:right;background:none;color:var(--accent);padding:2px 6px;font-size:20px}
+.controls{display:flex;gap:8px;margin:10px 0}.controls button{flex:1}
+.hidden{display:none}.small{font-size:13px;color:var(--muted)}
+.dark{--bg:#181614;--fg:#eee7df;--card:#24211f;--muted:#b7aca3}.dark select,.dark input{background:#24211f;color:#eee;border-color:#444}
+</style>
+</head>
+<body>
+<header><h1>📖 Daut Wuat</h1><div class="sub">Plautdietsch Bibel</div></header>
+<main>
+<section id="home">
+<div class="card"><h2>Lesen</h2><div class="row"><select id="book"></select><select id="chapter"></select></div>
+<div class="controls"><button onclick="openChapter()">Öffnen</button><button onclick="toggleDark()">🌙</button></div></div>
+<div class="card"><h2>🔎 Suche</h2><input id="search" placeholder="Wort suchen…" oninput="searchText()"><div id="results"></div></div>
+<div class="card"><h2>⭐ Favoriten</h2><div id="favorites" class="small">Noch keine Favoriten.</div></div>
+</section>
+<section id="reader" class="hidden">
+<div class="card"><button onclick="goHome()">← Zurück</button><h2 id="title"></h2>
+<div class="controls"><button onclick="font(-1)">A−</button><button onclick="font(1)">A+</button><button onclick="toggleDark()">🌙</button></div>
+<div id="verses"></div>
+<div class="controls"><button onclick="prevChapter()">←</button><button onclick="nextChapter()">→</button></div>
+</div></section>
+</main>
+<script>
+const books=["Matthäus","Markus","Lukas","Johanes","Apostelgeschichte","Römer","1. Korinther","2. Korinther","Galater","Epheser","Philipper","Kolosser","1. Thessalonicher","2. Thessalonicher","1. Timotheus","2. Timotheus","Titus","Philemon","Hebräer","Jakobus","1. Petrus","2. Petrus","1. Johanes","2. Johanes","3. Johanes","Judas","Offenbarung"];
+const data={"Johanes":{"1":[
+"Am Aunfank wia daut Wuat. Daut Wuat wia met Gott, un daut Wuat wia Gott.",
+"Daut Wuat wia am Aunfank met Gott.",
+"Aula Dinge sent durch am jeworden, un aun niks, daut jeworden es, es ahn am jeworden.",
+"En am wia daut Läwen, un daut Läwen wia daut Licht von de Minschen.",
+"Un daut Licht schient en de Finsternis, un de Finsternis haft et nich fastjenomen.",
+"Da wia een Mensch, von Gott jesand, sienen Nomen wia Johanes.",
+"Dee kaum to Tüjnis, om Tüjnis to jejwen von daut Licht, daut aula durch am glöwen schullen.",
+"Am wia nich daut Licht, oba he kaum, om von daut Licht to jejwen.",
+"Daut woare Licht, daut jeden Minschen belicht, kaum en de Welt.",
+"He wia en de Welt, un de Welt es durch am jeworden, oba de Welt kjeen am nich."
+]}}; 
+let fontSize=20, fav=JSON.parse(localStorage.fav||"[]"), b="Johanes", c=1;
+const bookEl=document.querySelector("#book"), chapEl=document.querySelector("#chapter");
+books.forEach(x=>bookEl.add(new Option(x,x)));
+bookEl.value=b; updateChapters();
+bookEl.onchange=()=>{b=bookEl.value;updateChapters()};
+function updateChapters(){chapEl.innerHTML="";let max=(data[b]?Object.keys(data[b]).length:1);for(let i=1;i<=max;i++)chapEl.add(new Option("Kapitel "+i,i));}
+function openChapter(){b=bookEl.value;c=+chapEl.value;render()}
+function render(){document.querySelector("#home").classList.add("hidden");document.querySelector("#reader").classList.remove("hidden");document.querySelector("#title").textContent=b+" – Kapitel "+c;let vs=(data[b]?.[c]||["Daut Kapitel es noch nich en de App."]);document.querySelector("#verses").innerHTML=vs.map((v,i)=>`<div class="verse"><button class="fav" onclick="favorite('${b}',${c},${i})">${fav.some(x=>x[0]==b&&x[1]==c&&x[2]==i)?"★":"☆"}</button><span class="num">${i+1}</span>${v}</div>`).join("")}
+function goHome(){document.querySelector("#reader").classList.add("hidden");document.querySelector("#home").classList.remove("hidden");showFav()}
+function prevChapter(){if(c>1){c--;render()}} function nextChapter(){c++;render()}
+function font(d){fontSize=Math.max(15,Math.min(32,fontSize+d));document.querySelector("#verses").style.fontSize=fontSize+"px"}
+function toggleDark(){document.body.classList.toggle("dark");localStorage.dark=document.body.classList.contains("dark")?"1":""}
+if(localStorage.dark)document.body.classList.add("dark");
+function favorite(b,c,v){let i=fav.findIndex(x=>x[0]==b&&x[1]==c&&x[2]==v);i>=0?fav.splice(i,1):fav.push([b,c,v]);localStorage.fav=JSON.stringify(fav);render()}
+function showFav(){document.querySelector("#favorites").innerHTML=fav.length?fav.map(x=>`<div>${x[0]} ${x[1]}:${x[2]+1}</div>`).join(""):"Noch keine Favoriten."}
+function searchText(){let q=document.querySelector("#search").value.toLowerCase(),out=[];for(const [bk,chs] of Object.entries(data))for(const [ch,vs] of Object.entries(chs))vs.forEach((v,i)=>{if(q&&v.toLowerCase().includes(q))out.push(`<div class="small">${bk} ${ch}:${i+1} — ${v}</div>`)});document.querySelector("#results").innerHTML=out.slice(0,20).join("")}
+showFav();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+</script>
+</body></html>
